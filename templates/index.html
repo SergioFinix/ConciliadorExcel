@@ -180,6 +180,31 @@
             font-style: italic;
         }
 
+        .search-box {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-box::placeholder {
+            color: #999;
+        }
+
+        .result-list li.hidden {
+            display: none;
+        }
+
         .download-btn {
             background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
             color: white;
@@ -351,16 +376,19 @@
                         <div class="result-panel matches">
                             <h3>✅ Registros Iguales (Matches)</h3>
                             <div class="result-count" id="matchesCount">0</div>
+                            <input type="text" class="search-box" id="matchesSearch" placeholder="🔍 Buscar en matches..." onkeyup="filterList('matchesList', 'matchesSearch', 'matchesCount')">
                             <ul class="result-list" id="matchesList"></ul>
                         </div>
                         <div class="result-panel cen-diff">
                             <h3>⚠️ CEN no en MIDAS</h3>
                             <div class="result-count" id="cenDiffCount">0</div>
+                            <input type="text" class="search-box" id="cenDiffSearch" placeholder="🔍 Buscar en CEN no en MIDAS..." onkeyup="filterList('cenDiffList', 'cenDiffSearch', 'cenDiffCount')">
                             <ul class="result-list" id="cenDiffList"></ul>
                         </div>
                         <div class="result-panel midas-diff">
                             <h3>❌ MIDAS no en CEN</h3>
                             <div class="result-count" id="midasDiffCount">0</div>
+                            <input type="text" class="search-box" id="midasDiffSearch" placeholder="🔍 Buscar en MIDAS no en CEN..." onkeyup="filterList('midasDiffList', 'midasDiffSearch', 'midasDiffCount')">
                             <ul class="result-list" id="midasDiffList"></ul>
                         </div>
                     </div>
@@ -433,6 +461,11 @@
         
         // Variable global para almacenar los resultados actuales
         let currentResults = null;
+        
+        // Variables para almacenar los datos originales de cada lista (para filtrado)
+        let originalMatchesData = [];
+        let originalCenDiffData = [];
+        let originalMidasDiffData = [];
 
         // Event listeners para drag and drop
         uploadArea.addEventListener('click', () => fileInput.click());
@@ -512,39 +545,74 @@
         }
 
         function displayResults(results) {
+            // Guardar datos originales para filtrado
+            originalMatchesData = results.matches || [];
+            originalCenDiffData = results.cen_not_in_midas || [];
+            originalMidasDiffData = results.midas_not_in_cen || [];
+
             // Mostrar conteos
             document.getElementById('matchesCount').textContent = results.total_matches;
             document.getElementById('cenDiffCount').textContent = results.cen_not_in_midas.length;
             document.getElementById('midasDiffCount').textContent = results.midas_not_in_cen.length;
 
+            // Limpiar campos de búsqueda
+            document.getElementById('matchesSearch').value = '';
+            document.getElementById('cenDiffSearch').value = '';
+            document.getElementById('midasDiffSearch').value = '';
+
             // Mostrar listas
-            const matchesList = document.getElementById('matchesList');
-            const cenDiffList = document.getElementById('cenDiffList');
-            const midasDiffList = document.getElementById('midasDiffList');
-
-            matchesList.innerHTML = '';
-            cenDiffList.innerHTML = '';
-            midasDiffList.innerHTML = '';
-
-            results.matches.forEach(item => {
-                const li = document.createElement('li');
-                li.textContent = item;
-                matchesList.appendChild(li);
-            });
-
-            results.cen_not_in_midas.forEach(item => {
-                const li = document.createElement('li');
-                li.textContent = item;
-                cenDiffList.appendChild(li);
-            });
-
-            results.midas_not_in_cen.forEach(item => {
-                const li = document.createElement('li');
-                li.textContent = item;
-                midasDiffList.appendChild(li);
-            });
+            renderList('matchesList', originalMatchesData);
+            renderList('cenDiffList', originalCenDiffData);
+            renderList('midasDiffList', originalMidasDiffData);
 
             resultsContainer.style.display = 'block';
+        }
+
+        function renderList(listId, data) {
+            const list = document.getElementById(listId);
+            list.innerHTML = '';
+            data.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                li.dataset.searchText = String(item).toLowerCase();
+                list.appendChild(li);
+            });
+        }
+
+        function filterList(listId, searchId, countId) {
+            const searchBox = document.getElementById(searchId);
+            const searchTerm = searchBox.value.toLowerCase().trim();
+            const list = document.getElementById(listId);
+            const items = list.querySelectorAll('li');
+            
+            let visibleCount = 0;
+            
+            items.forEach(item => {
+                const searchText = item.dataset.searchText || String(item.textContent).toLowerCase();
+                if (searchText.includes(searchTerm)) {
+                    item.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+            
+            // Actualizar contador con los resultados visibles
+            const countElement = document.getElementById(countId);
+            if (countElement) {
+                if (searchTerm) {
+                    countElement.textContent = `${visibleCount} (de ${items.length})`;
+                } else {
+                    // Restaurar contador original
+                    if (listId === 'matchesList') {
+                        countElement.textContent = originalMatchesData.length;
+                    } else if (listId === 'cenDiffList') {
+                        countElement.textContent = originalCenDiffData.length;
+                    } else if (listId === 'midasDiffList') {
+                        countElement.textContent = originalMidasDiffData.length;
+                    }
+                }
+            }
         }
 
         async function refreshHistory() {
