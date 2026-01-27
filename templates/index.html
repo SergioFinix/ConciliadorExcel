@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Conciliación de Datos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .upload-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #333;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-section {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .result-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .result-panel h3 {
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            font-size: 1.2em;
+        }
+
+        .result-panel.matches h3 {
+            border-bottom-color: #28a745;
+        }
+
+        .result-panel.cen-diff h3 {
+            border-bottom-color: #ffc107;
+        }
+
+        .result-panel.midas-diff h3 {
+            border-bottom-color: #dc3545;
+        }
+
+        .result-count {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .result-list {
+            max-height: 400px;
+            overflow-y: auto;
+            list-style: none;
+        }
+
+        .result-list li {
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+        }
+
+        .result-list li:empty::before {
+            content: "No hay registros";
+            color: #999;
+            font-style: italic;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .download-btn:active {
+            transform: translateY(0);
+        }
+
+        .download-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .history-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .history-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .history-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        .history-table td {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .history-table tr:hover {
+            background: #f8f9ff;
+        }
+
+        .history-table tr {
+            cursor: pointer;
+        }
+
+        .history-table tr.selected {
+            outline: 2px solid #667eea;
+            background: #eef1ff;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .results-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Sistema de Conciliación de Datos</h1>
+            <p>Compara columnas CEN y MIDAS de archivos Excel/CSV</p>
+        </div>
+
+        <div class="main-content">
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">Arrastra y suelta tu archivo aquí</div>
+                    <div class="upload-hint">o haz clic para seleccionar</div>
+                    <div class="upload-hint">Formatos soportados: .xlsx, .xls, .csv</div>
+                </div>
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+                
+                <div class="alert error" id="errorAlert"></div>
+                <div class="alert success" id="successAlert"></div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">Procesando archivo...</p>
+                </div>
+
+                <div id="resultsContainer" style="display: none;">
+                    <div class="results-section">
+                        <div class="result-panel matches">
+                            <h3>✅ Registros Iguales (Matches)</h3>
+                            <div class="result-count" id="matchesCount">0</div>
+                            <ul class="result-list" id="matchesList"></ul>
+                        </div>
+                        <div class="result-panel cen-diff">
+                            <h3>⚠️ CEN no en MIDAS</h3>
+                            <div class="result-count" id="cenDiffCount">0</div>
+                            <ul class="result-list" id="cenDiffList"></ul>
+                        </div>
+                        <div class="result-panel midas-diff">
+                            <h3>❌ MIDAS no en CEN</h3>
+                            <div class="result-count" id="midasDiffCount">0</div>
+                            <ul class="result-list" id="midasDiffList"></ul>
+                        </div>
+                    </div>
+                    <br>
+                    <div style="margin-top: 20px; text-align: center;">
+                        <button class="download-btn" onclick="downloadAllResultsCSV()" style="max-width: 400px; margin: 0 auto;">
+                            <svg fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M8 2a1 1 0 000 2h2a1 1 0 100-2H8z"></path>
+                                <path d="M3 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v6h-4.586l1.293-1.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L10.414 13H15v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5zM15 11h2a1 1 0 110 2h-2v-2z"></path>
+                            </svg>
+                            Descargar Todas las Columnas (CSV)
+                        </button>
+                    </div>
+                    <br>
+                </div>
+                <div class="history-section">
+                    <h2>📊 Historial de Conciliaciones</h2>
+                    {% if history %}
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Archivo</th>
+                                <th>CEN</th>
+                                <th>MIDAS</th>
+                                <th>Coincidencias</th>
+                                <th>Diferencias</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in history %}
+                            <tr class="history-row" data-history-index="{{ loop.index0 }}">
+                                <td>{{ entry.fecha }}</td>
+                                <td>{{ entry.nombre_archivo }}</td>
+                                <td>{{ entry.total_registros_cen }}</td>
+                                <td>{{ entry.total_registros_midas }}</td>
+                                <td style="color: #28a745; font-weight: bold;">{{ entry.coincidencias }}</td>
+                                <td style="color: #dc3545; font-weight: bold;">{{ entry.diferencias }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <!--<button class="download-btn" onclick="downloadHistoryCSV()" style="margin-top: 20px;">
+                        <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M8 2a1 1 0 000 2h2a1 1 0 100-2H8z"></path>
+                            <path d="M3 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v6h-4.586l1.293-1.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L10.414 13H15v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5zM15 11h2a1 1 0 110 2h-2v-2z"></path>
+                        </svg>
+                        Descargar Historial CSV
+                    </button>-->
+                    {% else %}
+                    <div class="empty-state">
+                        <p>No hay historial de conciliaciones aún.</p>
+                        <p>Sube un archivo para comenzar.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const errorAlert = document.getElementById('errorAlert');
+        const successAlert = document.getElementById('successAlert');
+        const loading = document.getElementById('loading');
+        const resultsContainer = document.getElementById('resultsContainer');
+        
+        // Variable global para almacenar los resultados actuales
+        let currentResults = null;
+
+        // Event listeners para drag and drop
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function hideAlerts() {
+            errorAlert.style.display = 'none';
+            successAlert.style.display = 'none';
+        }
+
+        function showError(message) {
+            errorAlert.textContent = message;
+            errorAlert.style.display = 'block';
+            successAlert.style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            successAlert.textContent = message;
+            successAlert.style.display = 'block';
+            errorAlert.style.display = 'none';
+        }
+
+        async function handleFile(file) {
+            hideAlerts();
+            resultsContainer.style.display = 'none';
+            loading.classList.add('active');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    currentResults = data.results; // Guardar resultados para descarga
+                    displayResults(data.results);
+                    showSuccess(`Archivo procesado exitosamente: ${data.history_entry.nombre_archivo}`);
+                    // Mantener resultados visibles y refrescar historial sin recargar (no cerrar paneles)
+                    await refreshHistory();
+                } else {
+                    showError(data.error || 'Error al procesar el archivo');
+                }
+            } catch (error) {
+                showError('Error de conexión. Verifique que el servidor esté ejecutándose.');
+                console.error('Error:', error);
+            } finally {
+                loading.classList.remove('active');
+            }
+        }
+
+        function displayResults(results) {
+            // Mostrar conteos
+            document.getElementById('matchesCount').textContent = results.total_matches;
+            document.getElementById('cenDiffCount').textContent = results.cen_not_in_midas.length;
+            document.getElementById('midasDiffCount').textContent = results.midas_not_in_cen.length;
+
+            // Mostrar listas
+            const matchesList = document.getElementById('matchesList');
+            const cenDiffList = document.getElementById('cenDiffList');
+            const midasDiffList = document.getElementById('midasDiffList');
+
+            matchesList.innerHTML = '';
+            cenDiffList.innerHTML = '';
+            midasDiffList.innerHTML = '';
+
+            results.matches.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                matchesList.appendChild(li);
+            });
+
+            results.cen_not_in_midas.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                cenDiffList.appendChild(li);
+            });
+
+            results.midas_not_in_cen.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                midasDiffList.appendChild(li);
+            });
+
+            resultsContainer.style.display = 'block';
+        }
+
+        async function refreshHistory() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                if (!response.ok) return;
+                renderHistoryTable(data.history || []);
+            } catch (e) {
+                // Silencioso: no rompemos la UX si el historial falla
+                console.error('Error refrescando historial:', e);
+            }
+        }
+
+        function renderHistoryTable(history) {
+            const historySection = document.querySelector('.history-section');
+            const existingTable = historySection.querySelector('table.history-table');
+            const existingEmpty = historySection.querySelector('.empty-state');
+
+            if (existingEmpty) existingEmpty.remove();
+            if (existingTable) existingTable.remove();
+
+            if (!history || history.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'empty-state';
+                empty.innerHTML = '<p>No hay historial de conciliaciones aún.</p><p>Sube un archivo para comenzar.</p>';
+                historySection.appendChild(empty);
+                return;
+            }
+
+            const table = document.createElement('table');
+            table.className = 'history-table';
+            table.innerHTML = `
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Archivo</th>
+                        <th>CEN</th>
+                        <th>MIDAS</th>
+                        <th>Coincidencias</th>
+                        <th>Diferencias</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            `;
+
+            const tbody = table.querySelector('tbody');
+            history.forEach((entry, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'history-row';
+                tr.dataset.historyIndex = String(idx);
+                tr.innerHTML = `
+                    <td>${entry.fecha ?? ''}</td>
+                    <td>${entry.nombre_archivo ?? ''}</td>
+                    <td>${entry.total_registros_cen ?? ''}</td>
+                    <td>${entry.total_registros_midas ?? ''}</td>
+                    <td style="color: #28a745; font-weight: bold;">${entry.coincidencias ?? ''}</td>
+                    <td style="color: #dc3545; font-weight: bold;">${entry.diferencias ?? ''}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            historySection.appendChild(table);
+            
+            // Agregar botón de descarga de historial
+            const existingDownloadBtn = historySection.querySelector('.download-btn');
+            if (existingDownloadBtn) existingDownloadBtn.remove();
+            
+            const downloadBtn = document.createElement('button');
+            downloadBtn.className = 'download-btn';
+            downloadBtn.style.marginTop = '20px';
+            downloadBtn.innerHTML = `
+                <svg fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M8 2a1 1 0 000 2h2a1 1 0 100-2H8z"></path>
+                    <path d="M3 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v6h-4.586l1.293-1.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L10.414 13H15v3a2 2 0 01-2 2H5a2 2 0 01-2-2V5zM15 11h2a1 1 0 110 2h-2v-2z"></path>
+                </svg>
+                Descargar Historial CSV
+            `;
+            downloadBtn.onclick = downloadHistoryCSV;
+            historySection.appendChild(downloadBtn);
+            
+            bindHistoryRowClicks();
+        }
+
+        function clearHistorySelection() {
+            document.querySelectorAll('.history-row.selected').forEach(row => row.classList.remove('selected'));
+        }
+
+        function bindHistoryRowClicks() {
+            document.querySelectorAll('.history-row').forEach(row => {
+                row.addEventListener('click', async () => {
+                    const idx = Number(row.dataset.historyIndex);
+                    if (Number.isNaN(idx)) return;
+
+                    clearHistorySelection();
+                    row.classList.add('selected');
+
+                    try {
+                        hideAlerts();
+                        loading.classList.add('active');
+                        const resp = await fetch(`/history/${idx}`);
+                        const data = await resp.json();
+                        if (!resp.ok) {
+                            showError(data.error || 'No se pudo cargar el análisis del historial');
+                            return;
+                        }
+
+                        const item = data.item;
+                        const detalle = item?.detalle;
+                        if (!detalle) {
+                            showError('Este registro del historial no tiene detalle de análisis (se guardó con una versión anterior).');
+                            return;
+                        }
+
+                        currentResults = detalle; // Guardar resultados para descarga
+                        displayResults(detalle);
+                        showSuccess(`Mostrando análisis del historial: ${item.nombre_archivo} (${item.fecha})`);
+                    } catch (e) {
+                        console.error('Error cargando historial:', e);
+                        showError('Error al cargar el análisis del historial.');
+                    } finally {
+                        loading.classList.remove('active');
+                    }
+                });
+            });
+        }
+
+        // Enlazar clicks del historial renderizado por Jinja en la carga inicial
+        bindHistoryRowClicks();
+
+        // Función para descargar todas las columnas en un solo CSV
+        function downloadAllResultsCSV() {
+            if (!currentResults) {
+                showError('No hay resultados disponibles para descargar. Por favor, procesa un archivo primero.');
+                return;
+            }
+
+            const matches = currentResults.matches || [];
+            const cenDiff = currentResults.cen_not_in_midas || [];
+            const midasDiff = currentResults.midas_not_in_cen || [];
+
+            if (matches.length === 0 && cenDiff.length === 0 && midasDiff.length === 0) {
+                showError('No hay datos disponibles para descargar.');
+                return;
+            }
+
+            // Encontrar la longitud máxima para crear filas completas
+            const maxLength = Math.max(matches.length, cenDiff.length, midasDiff.length);
+
+            // Crear contenido CSV con encabezados
+            let csvContent = 'Registros Iguales (Matches),CEN no en MIDAS,MIDAS no en CEN\n';
+
+            // Llenar las filas con los datos
+            for (let i = 0; i < maxLength; i++) {
+                const matchValue = i < matches.length ? String(matches[i]).replace(/"/g, '""') : '';
+                const cenValue = i < cenDiff.length ? String(cenDiff[i]).replace(/"/g, '""') : '';
+                const midasValue = i < midasDiff.length ? String(midasDiff[i]).replace(/"/g, '""') : '';
+                
+                csvContent += `"${matchValue}","${cenValue}","${midasValue}"\n`;
+            }
+
+            // Crear blob y descargar
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            // Asegurar que el nombre del archivo termine en .csv
+            const fileName = `Conciliacion_Completa_${new Date().toISOString().split('T')[0]}.csv`;
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', fileName);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            showSuccess('Archivo CSV con todas las columnas descargado exitosamente');
+        }
+
+        async function downloadHistoryCSV() {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+                
+                if (!response.ok || !data.history || data.history.length === 0) {
+                    showError('No hay historial disponible para descargar.');
+                    return;
+                }
+
+                // Crear contenido CSV
+                let csvContent = 'Fecha,Nombre Archivo,Total CEN,Total MIDAS,Coincidencias,Diferencias\n';
+                
+                data.history.forEach(entry => {
+                    const fecha = (entry.fecha || '').replace(/,/g, ';');
+                    const nombre = (entry.nombre_archivo || '').replace(/"/g, '""');
+                    const cen = entry.total_registros_cen || 0;
+                    const midas = entry.total_registros_midas || 0;
+                    const coincidencias = entry.coincidencias || 0;
+                    const diferencias = entry.diferencias || 0;
+                    
+                    csvContent += `"${fecha}","${nombre}",${cen},${midas},${coincidencias},${diferencias}\n`;
+                });
+
+                // Crear blob y descargar
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                
+                // Asegurar que el nombre del archivo termine en .csv
+                const fileName = `Historial_Conciliaciones_${new Date().toISOString().split('T')[0]}.csv`;
+                
+                link.setAttribute('href', url);
+                link.setAttribute('download', fileName);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                showSuccess('Historial descargado exitosamente');
+            } catch (error) {
+                console.error('Error descargando historial:', error);
+                showError('Error al descargar el historial.');
+            }
+        }
+    </script>
+</body>
+</html>
+
