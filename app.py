@@ -83,7 +83,9 @@ def read_file(file_path):
             df = None
             for encoding in encodings:
                 try:
-                    df = pd.read_csv(file_path, encoding=encoding)
+                    # Leer todo como texto: así no se pierden ceros a la izquierda
+                    # ni dígitos de identificadores largos (ej. CLABE de 18 dígitos)
+                    df = pd.read_csv(file_path, encoding=encoding, dtype=str)
                     break
                 except UnicodeDecodeError:
                     continue
